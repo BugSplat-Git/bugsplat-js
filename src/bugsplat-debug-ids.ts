@@ -27,12 +27,11 @@ const LOCATION = /^(.+?)(?::\d+){1,2}$/;
  */
 const FILE_START = /^(?:[a-z][a-z0-9+.-]*:|\/)/i;
 /**
- * The location of the `eval` call inside a V8 frame for evaluated code:
- * `eval (eval at render (https://x/index.js:1:2), <anonymous>:1:1)`.
- * The location cannot hold a parenthesis, which keeps the search linear in
- * the length of the frame.
+ * The end of the location of an `eval` call in a V8 frame: `:line)` or
+ * `:line:column)`. Every match attempt starts at a colon, so scanning a frame
+ * for it is linear in the frame's length.
  */
-const V8_EVAL_ORIGIN = /\(([^\s()]+:\d+)\)/;
+const V8_EVAL_ORIGIN_END = /:\d+(?::\d+)?\)/g;
 /**
  * Firefox's marker for code created by `eval` or `new Function` inside a file.
  */
@@ -69,6 +68,29 @@ function getV8Location(frame: string): string | undefined {
     }
     // Hermes prefixes bytecode locations: "address at index.android.bundle:1:2".
     return location.replace(/^address at /, '');
+}
+
+/**
+ * The location of the `eval` call inside a V8 frame for evaluated code:
+ * `eval (eval at render (https://x/index.js:1:2), <anonymous>:1:1)`. Nested
+ * evals name the innermost call last. The location starts after the ` (` that
+ * ends the function name and runs to the first `:line:column)`, so paths with
+ * spaces or parentheses (`/srv/My App/`, `C:\Program Files (x86)\`) stay
+ * whole. Each step scans the frame once.
+ */
+function getV8EvalOrigin(frame: string): string | undefined {
+    const evalAt = frame.lastIndexOf('eval at ');
+    if (evalAt === -1) {
+        return undefined;
+    }
+    const open = frame.indexOf(' (', evalAt + 'eval at '.length);
+    if (open === -1) {
+        return undefined;
+    }
+    const start = open + 2;
+    V8_EVAL_ORIGIN_END.lastIndex = start;
+    const end = V8_EVAL_ORIGIN_END.exec(frame);
+    return end ? frame.slice(start, end.index + end[0].length - 1) : undefined;
 }
 
 /**
@@ -148,7 +170,7 @@ function getFrameFiles(stack: string): string[] {
         } else if (V8_FRAME.test(line)) {
             const text = frame.slice(3);
             location =
-                getV8Location(text) ?? text.match(V8_EVAL_ORIGIN)?.[1];
+                getV8Location(text) ?? getV8EvalOrigin(text);
         }
 
         const file = getLocationFile(location);

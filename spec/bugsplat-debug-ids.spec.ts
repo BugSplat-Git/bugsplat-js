@@ -597,6 +597,36 @@ describe('createDebugMeta', () => {
         ]);
     });
 
+    it('matches the file that called eval when its path has spaces', () => {
+        const spaced = '/srv/My App/chunk.js';
+        const stack =
+            'Error\n' +
+            `    at Object.crash (eval at <anonymous> (${spaced}:1:65), <anonymous>:1:25)`;
+
+        expect(createDebugMeta([stack], { [spaced]: ID_B })).toEqual([
+            { file: spaced, debugId: ID_B },
+        ]);
+    });
+
+    it('matches the file that called eval when its path has parentheses', () => {
+        const x86 = 'C:\\Program Files (x86)\\app\\chunk.js';
+        const stack =
+            'Error\n' +
+            `    at eval (eval at load (${x86}:3:4), <anonymous>:1:1)`;
+
+        expect(createDebugMeta([stack], { [x86]: ID_B })).toEqual([
+            { file: x86, debugId: ID_B },
+        ]);
+    });
+
+    it('reads an eval frame of colons and digits in linear time', () => {
+        const stack = `Error\n    at eval (eval at f (${':1'.repeat(50_000)}`;
+
+        const start = performance.now();
+        expect(createDebugMeta([stack], debugIds)).toEqual([]);
+        expect(performance.now() - start).toBeLessThan(500);
+    });
+
     it('reads an eval frame made of unclosed parentheses in linear time', () => {
         const stack = `Error\n    at eval (eval at ${'(!'.repeat(50_000)}`;
 
