@@ -55,6 +55,10 @@ export class BugSplatNode {
         this._bugsplat.setDefaultEmail(email);
     }
 
+    setDefaultEnvironment(environment: string): void {
+        this._bugsplat.setDefaultEnvironment(environment);
+    }
+
     setDefaultUser(user: string): void {
         this._bugsplat.setDefaultUser(user);
     }
