@@ -188,8 +188,7 @@ export class BugSplat {
         body.append('database', this.database);
         body.append('appName', this.application);
         body.append('appVersion', this.version);
-        // The server reads the group from the "title" form field
-        body.append('title', group);
+        body.append('group', group);
         body.append('appKey', appKey);
         body.append('user', user);
         body.append('email', email);

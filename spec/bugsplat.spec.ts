@@ -254,12 +254,12 @@ describe('BugSplat', function () {
             expect(fetchSpy.mock.calls[0][1].method).toEqual('POST');
         });
 
-        it('should send the group as the title form field', async () => {
+        it('should send the group form field', async () => {
             fetchSpy.mockResolvedValue(fakeSuccessResponseBody);
             await bugsplat.postFeedback('Friction');
 
-            expect(appendSpy).toHaveBeenCalledWith('title', 'Friction');
-            expect(appendSpy).not.toHaveBeenCalledWith('group', expect.anything());
+            expect(appendSpy).toHaveBeenCalledWith('group', 'Friction');
+            expect(appendSpy).not.toHaveBeenCalledWith('title', expect.anything());
         });
     });
 
