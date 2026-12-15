@@ -336,6 +336,13 @@ describe('BugSplat', function () {
             expect(appendSpy).toHaveBeenCalledWith('environment', 'Pixel 8 Android 14');
         });
 
+        it('should not append environment when options.environment is empty', async () => {
+            fetchSpy.mockResolvedValue(fakeSuccessResponseBody);
+            await bugsplat.post(new Error('BugSplat!'), { environment: '' });
+            await bugsplat.postFeedback('My feedback', { environment: '' });
+            expect(appendSpy).not.toHaveBeenCalledWith('environment', expect.anything());
+        });
+
         it('should not append environment when it is empty', async () => {
             bugsplat.setDefaultEnvironment('');
             fetchSpy.mockResolvedValue(fakeSuccessResponseBody);

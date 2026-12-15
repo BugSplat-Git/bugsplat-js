@@ -101,7 +101,7 @@ export class BugSplat {
         const email = options.email || this._email;
         const description = options.description || this._description;
         const attributes = options.attributes || this._attributes;
-        const environment = options.environment || this._environment;
+        const environment = options.environment ?? this._environment;
         const error = isError(errorToPost) ? errorToPost : new Error(errorToPost);
         const exceptions = createExceptionChain(error);
 
@@ -187,7 +187,7 @@ export class BugSplat {
         const email = options.email || this._email;
         const description = options.description || this._description;
         const attributes = options.attributes || this._attributes;
-        const environment = options.environment || this._environment;
+        const environment = options.environment ?? this._environment;
         const baseUrl = this._getEnv('BUGSPLAT_FEEDBACK_POST_URL') || `https://${this.database}.bugsplat.com/post/feedback/`;
 
         const body = this._formData();

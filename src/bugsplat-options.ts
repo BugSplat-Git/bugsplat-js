@@ -65,6 +65,7 @@ export interface BugSplatOptions {
     email?: string;
     /**
      * The runtime and OS the report comes from, replacing the detected one for this report.
+     * '' sends none.
      * BugSplat stores it as the report's environment, which can be searched.
      */
     environment?: string;
