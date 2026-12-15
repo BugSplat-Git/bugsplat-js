@@ -378,9 +378,17 @@ export class BugSplat {
         }
 
         const now = Date.now();
-        const key = isError(errorToPost)
-            ? `${errorToPost.name}\n${errorToPost.message}\n${topFrame(errorToPost)}`
-            : String(errorToPost);
+        let key: string;
+        try {
+            // Tagged and JSON-encoded so a string cannot collide with an Error's key and a
+            // newline inside one part cannot shift it into the next.
+            key = isError(errorToPost)
+                ? JSON.stringify(['error', String(errorToPost.name), String(errorToPost.message), topFrame(errorToPost)])
+                : JSON.stringify(['string', String(errorToPost)]);
+        } catch {
+            // A throwing name/message getter or toString(): post it without dedupe.
+            return null;
+        }
         const lastSent = this._lastSent.get(key);
         if (lastSent !== undefined && now - lastSent.sentAt < this._dedupeWindowMs) {
             return 'duplicate';

@@ -443,6 +443,31 @@ describe('BugSplat', function () {
             expect(third.skipped).toBe(true);
         });
 
+        it('should post an error whose name getter throws', async () => {
+            const error = new Error('Request failed');
+            error.stack = 'Error: Request failed\n    at poll (file.js:1:1)';
+            Object.defineProperty(error, 'name', {
+                get() {
+                    throw new Error('getter');
+                },
+            });
+
+            await bugsplat.post(error);
+            await bugsplat.post(error);
+
+            expect(fetchSpy).toHaveBeenCalledTimes(2);
+        });
+
+        it('should not match a string against an Error with the same parts', async () => {
+            const error = new Error('Request failed');
+            error.stack = 'Error: Request failed\n    at poll (file.js:1:1)';
+
+            await bugsplat.post(error);
+            await bugsplat.post('Error\nRequest failed\n    at poll (file.js:1:1)');
+
+            expect(fetchSpy).toHaveBeenCalledTimes(2);
+        });
+
         it('should skip the same string message posted again', async () => {
             await bugsplat.post('Request failed');
             await bugsplat.post('Request failed');
