@@ -96,14 +96,16 @@ export class BugSplatNode {
     }
 
     /**
-     * Posts the error, then exits the process with code 1.
-     * Intended for `process.on('uncaughtException', ...)` handlers.
+     * Posts the error, waits for every upload still in progress (including an earlier
+     * post of the same error, which makes this one a skipped duplicate), then exits the
+     * process with code 1. Intended for `process.on('uncaughtException', ...)` handlers.
      */
     async postAndExit(
         errorToPost: Error | string,
         options?: BugSplatNodeOptions
     ): Promise<never> {
         await this.post(errorToPost, options);
+        await this._bugsplat.flush();
         return this._process.exit(1);
     }
 

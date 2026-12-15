@@ -293,6 +293,30 @@ describe('BugSplatNode', () => {
             expect(post).toHaveBeenCalledWith(error, options);
         });
 
+        it('waits for uploads still in progress before exiting', async () => {
+            let resolveFetch: (value: unknown) => void = () => undefined;
+            const fetch = vi.fn(() => new Promise((resolve) => (resolveFetch = resolve)));
+            const bugsplat = new BugSplatNode('Fred', 'my-node-crasher', '1.0.0') as unknown as Testable;
+            const inner = bugsplat._bugsplat as unknown as { _fetch: unknown; _formData: unknown };
+            inner._fetch = fetch;
+            inner._formData = () => ({ append: vi.fn() });
+            bugsplat._process = { exit: vi.fn() };
+            vi.spyOn(console, 'log').mockImplementation(() => undefined);
+            const error = new Error('🐛');
+
+            const first = bugsplat.post(error);
+            const exiting = bugsplat.postAndExit(error);
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            expect(bugsplat._process.exit).not.toHaveBeenCalled();
+
+            resolveFetch({ status: 200, ok: true, json: async () => ({}) });
+            await first;
+            await exiting;
+
+            expect(fetch).toHaveBeenCalledOnce();
+            expect(bugsplat._process.exit).toHaveBeenCalledWith(1);
+        });
+
         it('exits with code 1 after the post settles', async () => {
             let exitedBeforePostSettled = false;
             post.mockImplementation(

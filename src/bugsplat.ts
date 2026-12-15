@@ -104,6 +104,7 @@ export class BugSplat {
     private _beforePost: BeforePostHook | null = null;
     private _dedupeWindowMs = DEFAULT_DEDUPE_WINDOW_MS;
     private _lastSent = new Map<string, { sentAt: number }>();
+    private _inFlight = new Set<Promise<unknown>>();
 
     constructor(
         public readonly database: string,
@@ -133,8 +134,10 @@ export class BugSplat {
             };
         }
 
+        const posting = this._post(errorToPost, error, options);
+        this._inFlight.add(posting);
         try {
-            const result = await this._post(errorToPost, error, options);
+            const result = await posting;
             if (result.error) {
                 this._release(reservation);
             }
@@ -142,7 +145,19 @@ export class BugSplat {
         } catch (postError) {
             this._release(reservation);
             throw postError;
+        } finally {
+            this._inFlight.delete(posting);
         }
+    }
+
+    /**
+     * Resolves once every report `post()` has started so far has finished uploading,
+     * whether it succeeded or not. A duplicate is skipped as soon as it is posted, even
+     * while the report it duplicates is still uploading, so await this before the
+     * process exits.
+     */
+    async flush(): Promise<void> {
+        await Promise.allSettled([...this._inFlight]);
     }
 
     private async _post(
