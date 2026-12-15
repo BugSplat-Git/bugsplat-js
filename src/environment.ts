@@ -136,9 +136,11 @@ function userAgentOs(userAgent: string): string {
     if (ios) {
         return `iOS ${ios[1].replace(/_/g, '.')}`;
     }
-    const android = userAgent.match(/Android ([\d.]+)/);
+    // Chrome's reduced user agent reports "Android 10; K" on every Android version, so that one says
+    // nothing about the version.
+    const android = userAgent.match(/Android ([\d.]+)(; K\))?/);
     if (android) {
-        return `Android ${android[1]}`;
+        return android[2] ? 'Android' : `Android ${android[1]}`;
     }
     if (/CrOS/.test(userAgent)) {
         return 'ChromeOS';

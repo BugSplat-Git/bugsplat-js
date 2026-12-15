@@ -109,6 +109,14 @@ describe('describeUserAgent', () => {
             'Chrome 131 Android 14',
         ],
         [
+            'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+            'Chrome 131 Android',
+        ],
+        [
+            'Mozilla/5.0 (Android 14; Mobile; rv:133.0) Gecko/133.0 Firefox/133.0',
+            'Firefox 133 Android 14',
+        ],
+        [
             'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) bugsplat-app/1.0.0 Chrome/130.0.6723.137 Electron/33.2.0 Safari/537.36',
             'Electron 33.2.0 macOS',
         ],
