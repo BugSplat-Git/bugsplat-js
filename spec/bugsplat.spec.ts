@@ -382,6 +382,67 @@ describe('BugSplat', function () {
             expect(fetchSpy).toHaveBeenCalledTimes(2);
         });
 
+        it('should not take a location in the message for the top frame', async () => {
+            const first = new Error('Failed to parse file.js:12:34');
+            first.stack = 'Error: Failed to parse file.js:12:34\n    at parse (parser.js:1:1)';
+            const elsewhere = new Error('Failed to parse file.js:12:34');
+            elsewhere.stack = 'Error: Failed to parse file.js:12:34\n    at load (loader.js:2:2)';
+
+            await bugsplat.post(first);
+            await bugsplat.post(elsewhere);
+
+            expect(fetchSpy).toHaveBeenCalledTimes(2);
+        });
+
+        it('should post the error again after beforePost cancelled it', async () => {
+            const hook = vi.fn().mockReturnValueOnce(null).mockImplementation((report) => report);
+            bugsplat.setBeforePost(hook);
+            const error = new Error('Request failed');
+
+            const cancelled = await bugsplat.post(error);
+            await bugsplat.post(error);
+
+            expect(cancelled.skipped).toBe(true);
+            expect(fetchSpy).toHaveBeenCalledOnce();
+        });
+
+        it('should post the error again after the upload failed', async () => {
+            fetchSpy.mockResolvedValueOnce({ status: 500, ok: false, json: async () => ({}) });
+            const error = new Error('Request failed');
+
+            const failed = await bugsplat.post(error);
+            await bugsplat.post(error);
+
+            expect(failed.error?.message).toBe('BugSplat Error: Unknown error');
+            expect(fetchSpy).toHaveBeenCalledTimes(2);
+        });
+
+        it('should post the error again after fetch threw', async () => {
+            fetchSpy.mockRejectedValueOnce(new Error('offline'));
+            const error = new Error('Request failed');
+
+            await expect(bugsplat.post(error)).rejects.toThrow('offline');
+            await bugsplat.post(error);
+
+            expect(fetchSpy).toHaveBeenCalledTimes(2);
+        });
+
+        it('should keep a newer reservation when an older post fails', async () => {
+            let rejectFetch: (reason: unknown) => void = () => undefined;
+            fetchSpy.mockReturnValueOnce(new Promise((_, reject) => (rejectFetch = reject)));
+            const error = new Error('Request failed');
+
+            const first = bugsplat.post(error);
+            bugsplat.setDedupeWindow(DEFAULT_DEDUPE_WINDOW_MS);
+            await bugsplat.post(error);
+            rejectFetch(new Error('offline'));
+            await expect(first).rejects.toThrow('offline');
+            const third = await bugsplat.post(error);
+
+            expect(fetchSpy).toHaveBeenCalledTimes(2);
+            expect(third.skipped).toBe(true);
+        });
+
         it('should skip the same string message posted again', async () => {
             await bugsplat.post('Request failed');
             await bugsplat.post('Request failed');

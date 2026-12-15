@@ -60,6 +60,15 @@ export class BugSplatNode {
     }
 
     /**
+     * Sets how long, in milliseconds, an error is remembered after it is posted
+     * so repeats are skipped. Defaults to 60 seconds; pass `0` to post every error.
+     * See `BugSplat.setDedupeWindow`.
+     */
+    setDedupeWindow(ms: number): void {
+        this._bugsplat.setDedupeWindow(ms);
+    }
+
+    /**
      * Files to upload with every report posted by this instance.
      * `post()` options with `additionalFilePaths` replace this list for that call.
      */

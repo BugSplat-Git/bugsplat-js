@@ -26,6 +26,7 @@ describe('BugSplatNode', () => {
         vi.spyOn(bugsplatNode._bugsplat, 'setDefaultDescription');
         vi.spyOn(bugsplatNode._bugsplat, 'setDefaultEmail');
         vi.spyOn(bugsplatNode._bugsplat, 'setDefaultUser');
+        vi.spyOn(bugsplatNode._bugsplat, 'setDedupeWindow');
         vi.spyOn(bugsplatNode._bugsplat, 'post').mockResolvedValue(
             undefined as never
         );
@@ -70,7 +71,12 @@ describe('BugSplatNode', () => {
             expect(bugsplatNode._bugsplat.setDefaultUser).toHaveBeenCalledWith('🐶');
         });
 
-        it('stores default additionalFilePaths', () => {
+        it('forwards setDedupeWindow', () => {
+            bugsplatNode.setDedupeWindow(0);
+            expect(bugsplatNode._bugsplat.setDedupeWindow).toHaveBeenCalledWith(0);
+        });
+
+                it('stores default additionalFilePaths', () => {
             const additionalPaths = ['/path/to/❤️'];
             bugsplatNode.setDefaultAdditionalFilePaths(additionalPaths);
             expect(bugsplatNode._additionalFilePaths).toEqual(additionalPaths);

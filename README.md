@@ -179,7 +179,7 @@ If the hook throws, the error is logged with `console.error` and the report is s
 
 ### Duplicate reports
 
-An error thrown in a loop, such as a failing request in a polling hook, is reported once. When `post()` is called with an error whose name, message and top stack frame match one posted in the last 60 seconds, it makes no request, logs nothing, and resolves with `skipped: true`. The check runs before the `beforePost` hook, so a duplicate costs a string comparison. A duplicate posted while the first report is still uploading is skipped too.
+An error thrown in a loop, such as a failing request in a polling hook, is reported once. When `post()` is called with an error whose name, message and top stack frame match one posted in the last 60 seconds, it makes no request, logs nothing, and resolves with `skipped: true`. The check runs before the `beforePost` hook, so a duplicate costs a string comparison. A duplicate posted while the first report is still uploading is skipped too. A report that is not sent, because the `beforePost` hook cancelled it or the upload failed, is forgotten, so the next post of that error is sent.
 
 ```ts
 bugsplat.setDedupeWindow(5 * 60 * 1000); // remember errors for 5 minutes

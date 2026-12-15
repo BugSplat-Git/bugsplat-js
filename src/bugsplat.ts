@@ -71,12 +71,17 @@ export function appendAttachment(body: FormData, attachment: BugSplatAttachment)
 }
 
 /**
- * The first `file:line:column` frame of a stack, or the whole stack when no
- * frame has that shape. Frames below the top differ between the first throw
- * and later throws from the same code, so only the top frame identifies it.
+ * The first `file:line:column` frame of an error's stack, or the whole stack
+ * when no frame has that shape. Frames below the top differ between the first
+ * throw and later throws from the same code, so only the top frame identifies
+ * it. V8 starts the stack with `name: message`, which is skipped so a message
+ * such as `Failed to parse file.js:12:34` is not taken for a frame.
  */
-function topFrame(stack = ''): string {
-    return stack.split('\n').find((line) => /:\d+:\d+\)?\s*$/.test(line)) ?? stack;
+function topFrame(error: Error): string {
+    const stack = error.stack ?? '';
+    const header = String(error);
+    const frames = stack.startsWith(header) ? stack.slice(header.length) : stack;
+    return frames.split('\n').find((line) => /:\d+:\d+\)?\s*$/.test(line)) ?? stack;
 }
 
 /**
@@ -98,7 +103,7 @@ export class BugSplat {
     private _user = '';
     private _beforePost: BeforePostHook | null = null;
     private _dedupeWindowMs = DEFAULT_DEDUPE_WINDOW_MS;
-    private _lastSent = new Map<string, number>();
+    private _lastSent = new Map<string, { sentAt: number }>();
 
     constructor(
         public readonly database: string,
@@ -118,7 +123,8 @@ export class BugSplat {
         options = options || {};
 
         const error = isError(errorToPost) ? errorToPost : new Error(errorToPost);
-        if (this._isDuplicate(errorToPost)) {
+        const reservation = this._reserve(errorToPost);
+        if (reservation === 'duplicate') {
             return {
                 error: new Error('BugSplat Error: Duplicate report skipped'),
                 response: null,
@@ -127,6 +133,23 @@ export class BugSplat {
             };
         }
 
+        try {
+            const result = await this._post(errorToPost, error, options);
+            if (result.error) {
+                this._release(reservation);
+            }
+            return result;
+        } catch (postError) {
+            this._release(reservation);
+            throw postError;
+        }
+    }
+
+    private async _post(
+        errorToPost: Error | string,
+        error: Error,
+        options: BugSplatOptions
+    ): Promise<BugSplatResponse> {
         let report: BugSplatReport = {
             error,
             exceptions: createExceptionChain(error),
@@ -342,27 +365,45 @@ export class BugSplat {
         this._lastSent.clear();
     }
 
-    private _isDuplicate(errorToPost: Error | string): boolean {
+    /**
+     * Records that `errorToPost` is being posted, or returns `'duplicate'` when
+     * the same error was posted within the dedupe window. The returned
+     * reservation is passed to `_release` if the post does not succeed.
+     */
+    private _reserve(
+        errorToPost: Error | string
+    ): 'duplicate' | { key: string; entry: { sentAt: number } } | null {
         if (this._dedupeWindowMs <= 0) {
-            return false;
+            return null;
         }
 
         const now = Date.now();
         const key = isError(errorToPost)
-            ? `${errorToPost.name}\n${errorToPost.message}\n${topFrame(errorToPost.stack)}`
+            ? `${errorToPost.name}\n${errorToPost.message}\n${topFrame(errorToPost)}`
             : String(errorToPost);
         const lastSent = this._lastSent.get(key);
-        if (lastSent !== undefined && now - lastSent < this._dedupeWindowMs) {
-            return true;
+        if (lastSent !== undefined && now - lastSent.sentAt < this._dedupeWindowMs) {
+            return 'duplicate';
         }
 
-        for (const [sentKey, sentAt] of this._lastSent) {
+        for (const [sentKey, { sentAt }] of this._lastSent) {
             if (now - sentAt >= this._dedupeWindowMs) {
                 this._lastSent.delete(sentKey);
             }
         }
-        this._lastSent.set(key, now);
-        return false;
+        const entry = { sentAt: now };
+        this._lastSent.set(key, entry);
+        return { key, entry };
+    }
+
+    /**
+     * Forgets a reservation from `_reserve` so the error can be posted again
+     * right away. A newer reservation for the same key is left in place.
+     */
+    private _release(reservation: { key: string; entry: { sentAt: number } } | null): void {
+        if (reservation && this._lastSent.get(reservation.key) === reservation.entry) {
+            this._lastSent.delete(reservation.key);
+        }
     }
 
     private _getEnv(key: string): string | undefined {
