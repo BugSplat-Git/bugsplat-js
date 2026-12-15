@@ -118,6 +118,18 @@ describe('describeUserAgent', () => {
         ],
     ];
 
+    it('should describe an iPad', () => {
+        const userAgent =
+            'Mozilla/5.0 (iPad; CPU OS 17_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Mobile/15E148 Safari/604.1';
+        expect(describeUserAgent(userAgent)).toEqual('Safari 17.6 iOS 17.6');
+    });
+
+    it('should stay fast on a crafted user agent', () => {
+        const started = performance.now();
+        describeUserAgent('iPad'.repeat(100_000) + 'Version/1'.repeat(100_000));
+        expect(performance.now() - started).toBeLessThan(100);
+    });
+
     it.each(cases)('should describe %s', (userAgent, expected) => {
         expect(describeUserAgent(userAgent)).toEqual(expected);
     });

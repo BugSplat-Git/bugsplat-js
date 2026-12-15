@@ -97,11 +97,16 @@ function describeEnvironment(globals: EnvironmentGlobals): string {
     return '';
 }
 
+// Real user agents are a few hundred characters; anything past this is not worth parsing.
+const MAX_USER_AGENT_LENGTH = 512;
+
 /**
  * Browser and OS from a user agent string. Order matters: Edge and Opera also claim Chrome,
- * and Chrome claims Safari.
+ * and Chrome claims Safari. The patterns avoid unbounded wildcards, so a crafted user agent
+ * can't make matching slow.
  */
-export function describeUserAgent(userAgent: string): string {
+export function describeUserAgent(fullUserAgent: string): string {
+    const userAgent = fullUserAgent.slice(0, MAX_USER_AGENT_LENGTH);
     const browsers: Array<[string, RegExp]> = [
         ['Electron', /Electron\/([\d.]+)/],
         ['Edge', /Edg(?:e|A|iOS)?\/([\d.]+)/],
@@ -109,13 +114,13 @@ export function describeUserAgent(userAgent: string): string {
         ['Samsung Internet', /SamsungBrowser\/([\d.]+)/],
         ['Firefox', /(?:Firefox|FxiOS)\/([\d.]+)/],
         ['Chrome', /(?:Chrome|CriOS)\/([\d.]+)/],
-        ['Safari', /Version\/([\d.]+).*Safari\//],
+        ['Safari', /Version\/([\d.]+)/],
     ];
 
     let browser = '';
     for (const [name, pattern] of browsers) {
         const match = userAgent.match(pattern);
-        if (match) {
+        if (match && (name !== 'Safari' || userAgent.includes('Safari/'))) {
             browser = `${name} ${displayVersion(match[1], name)}`;
             break;
         }
@@ -125,7 +130,9 @@ export function describeUserAgent(userAgent: string): string {
 }
 
 function userAgentOs(userAgent: string): string {
-    const ios = userAgent.match(/(?:iPhone|iPad|iPod).*? OS ([\d_]+)/);
+    const ios = /iPhone|iPad|iPod/.test(userAgent)
+        ? userAgent.match(/CPU (?:iPhone )?OS (\d+(?:_\d+)*)/)
+        : null;
     if (ios) {
         return `iOS ${ios[1].replace(/_/g, '.')}`;
     }
