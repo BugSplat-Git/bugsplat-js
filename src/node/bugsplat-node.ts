@@ -107,7 +107,7 @@ export class BugSplatNode {
      * The instance's default file paths are not applied to feedback.
      */
     async postFeedback(
-        title: string,
+        group: string,
         options: BugSplatNodeOptions = {}
     ): Promise<BugSplatResponse> {
         const { additionalFilePaths, ...rest } = options;
@@ -115,7 +115,7 @@ export class BugSplatNode {
             additionalFilePaths ?? []
         );
 
-        return this._bugsplat.postFeedback(title, {
+        return this._bugsplat.postFeedback(group, {
             ...rest,
             attachments: [...(rest.attachments ?? []), ...fileAttachments],
         });

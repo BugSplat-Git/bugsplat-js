@@ -36,7 +36,7 @@ export interface BugSplatResponseType<ErrorType extends Error | null> {
      */
     response: ErrorType extends null ? BugSplatResponseBody : unknown;
     /**
-     * The original error or title posted to BugSplat.
+     * The original error or feedback group posted to BugSplat.
      */
     original: Error | string;
 }

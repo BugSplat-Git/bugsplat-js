@@ -173,11 +173,12 @@ export class BugSplat {
 
     /**
      * Posts user feedback to BugSplat
-     * @param title - Feedback title, used as the stack key for grouping
+     * @param group - The group to file the feedback under, such as "Bug", "Friction", "Configuration" or "Idea".
+     * Put the specifics of one report in `options.description`.
      * @param options - Additional parameters for the feedback submission
      */
     async postFeedback(
-        title: string,
+        group: string,
         options?: BugSplatOptions
     ): Promise<BugSplatResponse> {
         options = options || {};
@@ -194,7 +195,7 @@ export class BugSplat {
         body.append('database', this.database);
         body.append('appName', this.application);
         body.append('appVersion', this.version);
-        body.append('title', title);
+        body.append('group', group);
         body.append('appKey', appKey);
         body.append('user', user);
         body.append('email', email);
@@ -209,7 +210,7 @@ export class BugSplat {
             appendAttachment(body, attachment);
         }
 
-        console.log('BugSplat Feedback:', title);
+        console.log('BugSplat Feedback:', group);
 
         const response = await this._fetch(baseUrl, { method: 'POST', body });
         const json = await tryParseResponseJson(response);
@@ -218,7 +219,7 @@ export class BugSplat {
             return this._createReturnValue(
                 new Error('BugSplat Error: Failed to post feedback'),
                 json,
-                title
+                group
             );
         }
 
@@ -226,11 +227,11 @@ export class BugSplat {
             return this._createReturnValue(
                 new Error('BugSplat Error: Invalid response received'),
                 json,
-                title
+                group
             );
         }
 
-        return this._createReturnValue(null, json, title);
+        return this._createReturnValue(null, json, group);
     }
 
     /**

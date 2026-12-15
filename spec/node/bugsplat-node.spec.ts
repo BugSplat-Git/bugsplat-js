@@ -235,13 +235,13 @@ describe('BugSplatNode', () => {
             stubFileSystem(bugsplatNode);
         });
 
-        it('calls bugsplat.postFeedback with the title and options', async () => {
+        it('calls bugsplat.postFeedback with the group and options', async () => {
             const options = { description: 'some feedback' };
 
-            await bugsplatNode.postFeedback('feedback title', options);
+            await bugsplatNode.postFeedback('Bug', options);
 
             expect(bugsplatNode._bugsplat.postFeedback).toHaveBeenCalledWith(
-                'feedback title',
+                'Bug',
                 { ...options, attachments: [] }
             );
         });
@@ -252,12 +252,12 @@ describe('BugSplatNode', () => {
             bugsplatNode._fs.promises.readFile.mockResolvedValue('contents');
             bugsplatNode._path.basename.mockReturnValue('file');
 
-            await bugsplatNode.postFeedback('title', {
+            await bugsplatNode.postFeedback('Bug', {
                 additionalFilePaths: ['/path/to/file'],
             });
 
             expect(bugsplatNode._bugsplat.postFeedback).toHaveBeenCalledWith(
-                'title',
+                'Bug',
                 expect.objectContaining({
                     attachments: [{ filename: 'file', data: new Blob(['contents']) }],
                 })
@@ -267,10 +267,10 @@ describe('BugSplatNode', () => {
         it('does not apply the default additionalFilePaths to feedback', async () => {
             bugsplatNode.setDefaultAdditionalFilePaths(['/crash-only.log']);
 
-            await bugsplatNode.postFeedback('title');
+            await bugsplatNode.postFeedback('Bug');
 
             expect(bugsplatNode._fs.existsSync).not.toHaveBeenCalled();
-            expect(bugsplatNode._bugsplat.postFeedback).toHaveBeenCalledWith('title', {
+            expect(bugsplatNode._bugsplat.postFeedback).toHaveBeenCalledWith('Bug', {
                 attachments: [],
             });
         });
