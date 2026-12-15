@@ -1,4 +1,5 @@
 import { createExceptionChain } from './bugsplat-exception-chain';
+import { detectEnvironment } from './environment';
 import type { BugSplatAttachment, BugSplatFileRef, BugSplatOptions } from './bugsplat-options';
 import {
     type BugSplatResponse,
@@ -75,6 +76,7 @@ export class BugSplat {
     private _attributes: Record<string, string> = {};
     private _description = '';
     private _email = '';
+    private _environment = detectEnvironment();
     private _user = '';
 
     constructor(
@@ -99,6 +101,7 @@ export class BugSplat {
         const email = options.email || this._email;
         const description = options.description || this._description;
         const attributes = options.attributes || this._attributes;
+        const environment = options.environment ?? this._environment;
         const error = isError(errorToPost) ? errorToPost : new Error(errorToPost);
         const exceptions = createExceptionChain(error);
 
@@ -111,6 +114,9 @@ export class BugSplat {
         body.append('user', user);
         body.append('email', email);
         body.append('description', description);
+        if (environment) {
+            body.append('environment', environment);
+        }
         body.append('exceptions', JSON.stringify({ exceptions }));
         if (Object.keys(attributes).length > 0) {
             body.append('attributes', JSON.stringify(attributes));
@@ -181,6 +187,7 @@ export class BugSplat {
         const email = options.email || this._email;
         const description = options.description || this._description;
         const attributes = options.attributes || this._attributes;
+        const environment = options.environment ?? this._environment;
         const baseUrl = this._getEnv('BUGSPLAT_FEEDBACK_POST_URL') || `https://${this.database}.bugsplat.com/post/feedback/`;
 
         const body = this._formData();
@@ -192,6 +199,9 @@ export class BugSplat {
         body.append('user', user);
         body.append('email', email);
         body.append('description', description);
+        if (environment) {
+            body.append('environment', environment);
+        }
         if (Object.keys(attributes).length > 0) {
             body.append('attributes', JSON.stringify(attributes));
         }
@@ -243,6 +253,15 @@ export class BugSplat {
      */
     setDefaultDescription(description: string): void {
         this._description = description;
+    }
+
+    /**
+     * The runtime and OS the reports come from. Detected when the client is created, for example
+     * `Node.js 22.11.0 macOS arm64` or `Chrome 131 Windows`; set it to describe the platform better
+     * (an app's own device info), or to '' to send none.
+     */
+    setDefaultEnvironment(environment: string): void {
+        this._environment = environment;
     }
 
     /**

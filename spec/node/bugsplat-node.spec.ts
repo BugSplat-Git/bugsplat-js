@@ -25,6 +25,7 @@ describe('BugSplatNode', () => {
         vi.spyOn(bugsplatNode._bugsplat, 'setDefaultAttributes');
         vi.spyOn(bugsplatNode._bugsplat, 'setDefaultDescription');
         vi.spyOn(bugsplatNode._bugsplat, 'setDefaultEmail');
+        vi.spyOn(bugsplatNode._bugsplat, 'setDefaultEnvironment');
         vi.spyOn(bugsplatNode._bugsplat, 'setDefaultUser');
         vi.spyOn(bugsplatNode._bugsplat, 'post').mockResolvedValue(
             undefined as never
@@ -63,6 +64,11 @@ describe('BugSplatNode', () => {
         it('forwards setDefaultEmail', () => {
             bugsplatNode.setDefaultEmail('🐶');
             expect(bugsplatNode._bugsplat.setDefaultEmail).toHaveBeenCalledWith('🐶');
+        });
+
+        it('forwards setDefaultEnvironment', () => {
+            bugsplatNode.setDefaultEnvironment('🐶');
+            expect(bugsplatNode._bugsplat.setDefaultEnvironment).toHaveBeenCalledWith('🐶');
         });
 
         it('forwards setDefaultUser', () => {
