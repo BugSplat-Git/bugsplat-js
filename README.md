@@ -25,7 +25,7 @@ Install `bugsplat` via npm. This package currently requires Node.js 22 or later.
 npm i bugsplat --save
 ```
 
-If you need to use a version of Node.js older than 18, you can install bugsplat@7.1.4.
+If you need Node.js 18 or 20, you can install bugsplat@9.3.2. For versions of Node.js older than 18, install bugsplat@7.1.4.
 
 ## ⚙️ Configuration
 
