@@ -19,7 +19,7 @@ BugSplat-js is a JavaScript error-reporting system for web applications. Before 
 
 ## 🏗 Installation
 
-Install `bugsplat` via npm. This package currently requires Node.js 18 or later.
+Install `bugsplat` via npm. This package currently requires Node.js 22 or later.
 
 ```sh
 npm i bugsplat --save
