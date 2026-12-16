@@ -72,7 +72,7 @@ describe('BugSplat', () => {
         const appKey = 'Key!';
         const user = 'User!';
         const email = 'fred@bedrock.com';
-        const title = 'Symbol Store Size Limit';
+        const group = 'Symbol Store Size Limit';
         const description =
             'I hit the 8 GB symbol size limit and can no longer upload symbols';
         const additionalFile = './spec/files/additionalFile.txt';
@@ -84,7 +84,7 @@ describe('BugSplat', () => {
         bugsplat.setDefaultEmail(email);
         bugsplat.setDefaultDescription(description);
 
-        const result = await bugsplat.postFeedback(title, {
+        const result = await bugsplat.postFeedback(group, {
             attachments: [
                 { data: new Uint8Array(fileContents), filename: fileName },
             ],

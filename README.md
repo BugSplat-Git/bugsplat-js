@@ -141,10 +141,10 @@ If you need the chain for your own tooling, `createExceptionChain(error)` return
 
 ### User Feedback
 
-You can also submit non-crashing user feedback (e.g. bug reports, feature requests) using `postFeedback`. Feedback reports appear in BugSplat with the "User Feedback" crash type, grouped by `title`.
+You can also submit non-crashing user feedback (e.g. bug reports, feature requests) using `postFeedback`. The first argument is the group to file the report under, such as `Bug`, `Friction`, `Configuration` or `Idea`, or a narrower one such as `UX (Menus)`. Put the specifics of one report in `description`. Feedback reports appear in BugSplat with the "User Feedback" crash type, and reports with the same group appear together.
 
 ```ts
-const response = await bugsplat.postFeedback('Login button does not respond', {
+const response = await bugsplat.postFeedback('Bug', {
   description: 'Tapping login on iPhone does nothing.',
   user: 'jane@example.com',
   email: 'jane@example.com',
@@ -156,7 +156,7 @@ You can attach files such as screenshots:
 ```ts
 const screenshot = document.querySelector('input[type="file"]').files[0];
 
-await bugsplat.postFeedback('UI rendering issue', {
+await bugsplat.postFeedback('UX (Menus)', {
   description: 'The sidebar overlaps the main content.',
   attachments: [
     { filename: 'screenshot.png', data: screenshot },

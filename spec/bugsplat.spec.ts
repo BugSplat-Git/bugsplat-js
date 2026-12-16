@@ -254,11 +254,12 @@ describe('BugSplat', function () {
             expect(fetchSpy.mock.calls[0][1].method).toEqual('POST');
         });
 
-        it('should append title to form data', async () => {
+        it('should send the group form field', async () => {
             fetchSpy.mockResolvedValue(fakeSuccessResponseBody);
-            await bugsplat.postFeedback('My feedback');
+            await bugsplat.postFeedback('Friction');
 
-            expect(appendSpy).toHaveBeenCalledWith('title', 'My feedback');
+            expect(appendSpy).toHaveBeenCalledWith('group', 'Friction');
+            expect(appendSpy).not.toHaveBeenCalledWith('title', expect.anything());
         });
     });
 
@@ -312,6 +313,42 @@ describe('BugSplat', function () {
                 'attributes',
                 JSON.stringify(overrideAttributes)
             );
+        });
+    });
+
+    describe('environment', () => {
+        it('should append the detected environment', async () => {
+            fetchSpy.mockResolvedValue(fakeSuccessResponseBody);
+            await bugsplat.post(new Error('BugSplat!'));
+            expect(appendSpy).toHaveBeenCalledWith('environment', expect.stringMatching(/^(Node\.js|Bun|Deno) \d/));
+        });
+
+        it('should append the environment to feedback', async () => {
+            bugsplat.setDefaultEnvironment('Chrome 131 Windows');
+            fetchSpy.mockResolvedValue(fakeSuccessResponseBody);
+            await bugsplat.postFeedback('My feedback');
+            expect(appendSpy).toHaveBeenCalledWith('environment', 'Chrome 131 Windows');
+        });
+
+        it('should use options.environment over the default', async () => {
+            bugsplat.setDefaultEnvironment('Chrome 131 Windows');
+            fetchSpy.mockResolvedValue(fakeSuccessResponseBody);
+            await bugsplat.post(new Error('BugSplat!'), { environment: 'Pixel 8 Android 14' });
+            expect(appendSpy).toHaveBeenCalledWith('environment', 'Pixel 8 Android 14');
+        });
+
+        it('should not append environment when options.environment is empty', async () => {
+            fetchSpy.mockResolvedValue(fakeSuccessResponseBody);
+            await bugsplat.post(new Error('BugSplat!'), { environment: '' });
+            await bugsplat.postFeedback('My feedback', { environment: '' });
+            expect(appendSpy).not.toHaveBeenCalledWith('environment', expect.anything());
+        });
+
+        it('should not append environment when it is empty', async () => {
+            bugsplat.setDefaultEnvironment('');
+            fetchSpy.mockResolvedValue(fakeSuccessResponseBody);
+            await bugsplat.post(new Error('BugSplat!'));
+            expect(appendSpy).not.toHaveBeenCalledWith('environment', expect.anything());
         });
     });
 
