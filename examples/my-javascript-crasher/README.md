@@ -26,7 +26,7 @@ Import [bugsplat](https://github.com/BugSplat-Git/bugsplat-js) from [esm.sh](htt
 
 ```html
 <script type="module">
-    import { BugSplat } from 'https://esm.sh/bugsplat@9.2.0';
+    import { BugSplat } from 'https://esm.sh/bugsplat@9.3.4';
 </script>
 ```
 
